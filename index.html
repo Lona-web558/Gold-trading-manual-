@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XAU/USD Manual Trading Platform</title>
+    
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    
+    <style>
+        :root {
+            --bg-primary: #0d0d0d;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #252525;
+            --gold-primary: #d4af37;
+            --gold-light: #f4d03f;
+            --gold-dark: #b8941f;
+            --text-primary: #f5f5f5;
+            --text-secondary: #a0a0a0;
+            --text-muted: #606060;
+            --green: #10b981;
+            --red: #ef4444;
+            --border: #2a2a2a;
+            --shadow: rgba(212, 175, 55, 0.1);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'IBM Plex Sans', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        
+        /* Elegant gold shimmer background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at 20% 20%, rgba(212, 175, 55, 0.03) 0%, transparent 50%),
+                        radial-gradient(ellipse at 80% 80%, rgba(212, 175, 55, 0.02) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .container-fluid {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Header */
+        .header {
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--gold-primary);
+            padding: 1.5rem 0;
+            margin-bottom: 2rem;
+            box-shadow: 0 4px 20px var(--shadow);
+        }
+        
+        .logo {
+            font-family: 'Playfair Display', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+            letter-spacing: 2px;
+        }
+        
+        .balance-display {
+            background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+            border: 1px solid var(--gold-dark);
+            border-radius: 12px;
+            padding: 1rem 1.5rem;
+            display: inline-flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+        
+        .balance-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .balance-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+        }
+        
+        /* Cards */
+        .custom-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
+        }
+        
+        .custom-card:hover {
+            border-color: var(--gold-dark);
+            box-shadow: 0 8px 32px var(--shadow);
+        }
+        
+        .card-title {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            color: var(--gold-primary);
+            letter-spacing: 1px;
+        }
+        
+        /* Price Display */
+        .price-display {
+            text-align: center;
+            padding: 2rem;
+            background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+            border: 2px solid var(--gold-primary);
+            border-radius: 16px;
+            margin-bottom: 1.5rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .price-display::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.1), transparent);
+            animation: shimmer 3s infinite;
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .price-label {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .price-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 3.5rem;
+            font-weight: 900;
+            color: var(--gold-primary);
+            text-shadow: 0 2px 20px var(--shadow);
+            position: relative;
+            z-index: 1;
+        }
+        
+        .price-change {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-top: 0.5rem;
+        }
+        
+        .price-up { color: var(--green); }
+        .price-down { color: var(--red); }
+        
+        /* Trading Panel */
+        .trading-panel {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--gold-dark);
+            border-radius: 12px;
+            padding: 1.5rem;
+        }
+        
+        .trade-tabs {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .trade-tab {
+            flex: 1;
+            padding: 1rem;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border-bottom: 2px solid transparent;
+        }
+        
+        .trade-tab.active {
+            color: var(--gold-primary);
+            border-bottom-color: var(--gold-primary);
+        }
+        
+        .trade-tab:hover {
+            color: var(--gold-light);
+        }
+        
+        /* Form Controls */
+        .form-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .form-control, .form-select {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 0.75rem;
+            transition: all 0.3s ease;
+        }
+        
+        .form-control:focus, .form-select:focus {
+            background: var(--bg-secondary);
+            border-color: var(--gold-primary);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.2rem rgba(212, 175, 55, 0.15);
+        }
+        
+        /* Buttons */
+        .btn-custom {
+            font-weight: 600;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            border: none;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-size: 0.9rem;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .btn-buy {
+            background: linear-gradient(135deg, var(--green), #059669);
+            color: white;
+        }
+        
+        .btn-buy:hover {
+            background: linear-gradient(135deg, #059669, var(--green));
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .btn-sell {
+            background: linear-gradient(135deg, var(--red), #dc2626);
+            color: white;
+        }
+        
+        .btn-sell:hover {
+            background: linear-gradient(135deg, #dc2626, var(--red));
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .btn-close {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+        
+        .btn-close:hover {
+            background: var(--border);
+            border-color: var(--gold-primary);
+            color: var(--gold-primary);
+        }
+        
+        /* Indicators */
+        .indicators-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+        
+        .indicator-box {
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 1rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .indicator-box:hover {
+            border-color: var(--gold-dark);
+            transform: scale(1.02);
+        }
+        
+        .indicator-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .indicator-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+        }
+        
+        /* Positions */
+        .position-item {
+            background: var(--bg-tertiary);
+            border-left: 3px solid var(--gold-primary);
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+        
+        .position-item:hover {
+            background: var(--bg-secondary);
+            transform: translateX(5px);
+        }
+        
+        .position-buy { border-left-color: var(--green); }
+        .position-sell { border-left-color: var(--red); }
+        
+        .position-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+        }
+        
+        .position-type {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+        
+        .position-type.buy { color: var(--green); }
+        .position-type.sell { color: var(--red); }
+        
+        .position-details {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+        
+        .position-pnl {
+            font-family: 'Playfair Display', serif;
+            font-weight: 700;
+            font-size: 1.1rem;
+            margin-top: 0.5rem;
+        }
+        
+        .position-pnl.positive { color: var(--green); }
+        .position-pnl.negative { color: var(--red); }
+        
+        /* Chart */
+        .chart-container {
+            position: relative;
+            height: 350px;
+            margin-top: 1rem;
+        }
+        
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+        
+        .stat-box {
+            background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 1.25rem;
+            text-align: center;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-box:hover {
+            border-color: var(--gold-dark);
+            transform: scale(1.02);
+        }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 0.5rem;
+        }
+        
+        .stat-value {
+            font-family: 'Playfair Display', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--gold-primary);
+        }
+        
+        .stat-value.positive { color: var(--green); }
+        .stat-value.negative { color: var(--red); }
+        
+        /* Trade History */
+        .history-container {
+            max-height: 400px;
+            overflow-y: auto;
+            padding-right: 0.5rem;
+        }
+        
+        .history-container::-webkit-scrollbar {
+            width: 6px;
+        }
+        
+        .history-container::-webkit-scrollbar-track {
+            background: var(--bg-tertiary);
+            border-radius: 10px;
+        }
+        
+        .history-container::-webkit-scrollbar-thumb {
+            background: var(--gold-primary);
+            border-radius: 10px;
+        }
+        
+        .history-item {
+            background: var(--bg-tertiary);
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            border-radius: 8px;
+            border-left: 3px solid var(--border);
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+        }
+        
+        .history-item:hover {
+            background: var(--bg-secondary);
+        }
+        
+        .history-item.profit { border-left-color: var(--green); }
+        .history-item.loss { border-left-color: var(--red); }
+        
+        /* Empty state */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-muted);
+        }
+        
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .logo {
+                font-size: 1.5rem;
+            }
+            
+            .price-value {
+                font-size: 2.5rem;
+            }
+            
+            .balance-value {
+                font-size: 1.4rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    
+    <!-- Header -->
+    <div class="header">
+        <div class="container-fluid">
+            <div class="row align-items-center">
+                <div class="col-md-6">
+                    <h1 class="logo mb-0">🏆 GOLD TRADING</h1>
+                </div>
+                <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                    <div class="balance-display">
+                        <div class="balance-label">Account Balance</div>
+                        <div class="balance-value" id="accountBalance">$100,000.00</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="container-fluid px-4">
+        
+        <div class="row">
+            
+            <!-- Left Column: Price & Trading -->
+            <div class="col-lg-4">
+                
+                <!-- Live Price -->
+                <div class="custom-card">
+                    <div class="price-display">
+                        <div class="price-label">XAU/USD</div>
+                        <div class="price-value" id="livePrice">2,650.00</div>
+                        <div class="price-change" id="priceChange">+0.00 (0.00%)</div>
+                    </div>
+                    
+                    <div class="indicators-grid">
+                        <div class="indicator-box">
+                            <div class="indicator-label">RSI (14)</div>
+                            <div class="indicator-value" id="rsiValue">50.0</div>
+                        </div>
+                        <div class="indicator-box">
+                            <div class="indicator-label">MACD</div>
+                            <div class="indicator-value" id="macdValue">0.00</div>
+                        </div>
+                        <div class="indicator-box">
+                            <div class="indicator-label">Signal</div>
+                            <div class="indicator-value" id="signalValue">NEUTRAL</div>
+                        </div>
+                        <div class="indicator-box">
+                            <div class="indicator-label">Trend</div>
+                            <div class="indicator-value" id="trendValue">—</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trading Panel -->
+                <div class="custom-card">
+                    <h3 class="card-title">Place Order</h3>
+                    
+                    <div class="trading-panel">
+                        <div class="trade-tabs">
+                            <button class="trade-tab active" data-tab="market">Market</button>
+                            <button class="trade-tab" data-tab="limit">Limit</button>
+                        </div>
+                        
+                        <div class="tab-content-market">
+                            <div class="mb-3">
+                                <label class="form-label">Lot Size (oz)</label>
+                                <input type="number" class="form-control" id="lotSize" value="1" min="0.01" step="0.01">
+                                <small class="text-muted">1 lot = 100 oz</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Stop Loss (Optional)</label>
+                                <input type="number" class="form-control" id="stopLoss" placeholder="e.g., 2640.00" step="0.01">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Take Profit (Optional)</label>
+                                <input type="number" class="form-control" id="takeProfit" placeholder="e.g., 2660.00" step="0.01">
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-custom btn-buy" id="buyBtn">Buy XAU/USD</button>
+                                <button class="btn btn-custom btn-sell" id="sellBtn">Sell XAU/USD</button>
+                            </div>
+                        </div>
+                        
+                        <div class="tab-content-limit d-none">
+                            <div class="mb-3">
+                                <label class="form-label">Entry Price</label>
+                                <input type="number" class="form-control" id="limitPrice" placeholder="e.g., 2645.00" step="0.01">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Lot Size (oz)</label>
+                                <input type="number" class="form-control" id="limitLotSize" value="1" min="0.01" step="0.01">
+                                <small class="text-muted">1 lot = 100 oz</small>
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Stop Loss (Optional)</label>
+                                <input type="number" class="form-control" id="limitStopLoss" placeholder="e.g., 2640.00" step="0.01">
+                            </div>
+                            
+                            <div class="mb-3">
+                                <label class="form-label">Take Profit (Optional)</label>
+                                <input type="number" class="form-control" id="limitTakeProfit" placeholder="e.g., 2660.00" step="0.01">
+                            </div>
+                            
+                            <div class="d-grid gap-2">
+                                <button class="btn btn-custom btn-buy" id="limitBuyBtn">Place Buy Limit</button>
+                                <button class="btn btn-custom btn-sell" id="limitSellBtn">Place Sell Limit</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Account Stats -->
+                <div class="custom-card">
+                    <h3 class="card-title">Performance</h3>
+                    <div class="stats-grid">
+                        <div class="stat-box">
+                            <div class="stat-label">Total P/L</div>
+                            <div class="stat-value" id="totalPnl">$0.00</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Win Rate</div>
+                            <div class="stat-value" id="winRate">0%</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Total Trades</div>
+                            <div class="stat-value" id="totalTrades">0</div>
+                        </div>
+                        <div class="stat-box">
+                            <div class="stat-label">Open Trades</div>
+                            <div class="stat-value" id="openTrades">0</div>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+
+            <!-- Middle Column: Chart & Indicators -->
+            <div class="col-lg-4">
+                
+                <!-- Price Chart -->
+                <div class="custom-card">
+                    <h3 class="card-title">Price Chart</h3>
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+                
+                <!-- RSI Chart -->
+                <div class="custom-card">
+                    <h3 class="card-title">RSI Indicator</h3>
+                    <div class="chart-container" style="height: 250px;">
+                        <canvas id="rsiChart"></canvas>
+                    </div>
+                </div>
+                
+            </div>
+
+            <!-- Right Column: Positions & History -->
+            <div class="col-lg-4">
+                
+                <!-- Open Positions -->
+                <div class="custom-card">
+                    <h3 class="card-title">Open Positions</h3>
+                    <div id="positionsContainer">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <p>No open positions</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Pending Orders -->
+                <div class="custom-card">
+                    <h3 class="card-title">Pending Orders</h3>
+                    <div id="pendingOrdersContainer">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">⏳</div>
+                            <p>No pending orders</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Trade History -->
+                <div class="custom-card">
+                    <h3 class="card-title">Trade History</h3>
+                    <div class="history-container" id="historyContainer">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📜</div>
+                            <p>No trade history</p>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    
+    <script>
+        // Gold Trading Platform
+        class GoldTradingPlatform {
+            constructor() {
+                this.currentPrice = 2650.00;
+                this.startPrice = 2650.00;
+                this.balance = 100000;
+                this.positions = [];
+                this.pendingOrders = [];
+                this.history = [];
+                this.priceHistory = [];
+                this.rsiHistory = [];
+                this.updateInterval = null;
+                
+                this.initCharts();
+                this.loadFromStorage();
+                this.bindEvents();
+                this.startPriceUpdates();
+                this.updateDisplay();
+            }
+            
+            initCharts() {
+                // Price Chart
+                const priceCtx = document.getElementById('priceChart').getContext('2d');
+                this.priceChart = new Chart(priceCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'XAU/USD',
+                            data: [],
+                            borderColor: '#d4af37',
+                            backgroundColor: 'rgba(212, 175, 55, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(26, 26, 26, 0.95)',
+                                titleColor: '#d4af37',
+                                bodyColor: '#f5f5f5',
+                                borderColor: '#d4af37',
+                                borderWidth: 1,
+                                padding: 10,
+                                displayColors: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                display: true,
+                                grid: { color: 'rgba(42, 42, 42, 0.5)' },
+                                ticks: { color: '#606060', maxTicksLimit: 8 }
+                            },
+                            y: {
+                                display: true,
+                                grid: { color: 'rgba(42, 42, 42, 0.5)' },
+                                ticks: { color: '#606060' }
+                            }
+                        }
+                    }
+                });
+                
+                // RSI Chart
+                const rsiCtx = document.getElementById('rsiChart').getContext('2d');
+                this.rsiChart = new Chart(rsiCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [{
+                            label: 'RSI',
+                            data: [],
+                            borderColor: '#d4af37',
+                            backgroundColor: 'rgba(212, 175, 55, 0.1)',
+                            borderWidth: 2,
+                            tension: 0.4,
+                            fill: true,
+                            pointRadius: 0,
+                            pointHoverRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(26, 26, 26, 0.95)',
+                                titleColor: '#d4af37',
+                                bodyColor: '#f5f5f5',
+                                borderColor: '#d4af37',
+                                borderWidth: 1,
+                                padding: 10,
+                                displayColors: false
+                            }
+                        },
+                        scales: {
+                            x: {
+                                display: true,
+                                grid: { color: 'rgba(42, 42, 42, 0.5)' },
+                                ticks: { color: '#606060', maxTicksLimit: 8 }
+                            },
+                            y: {
+                                min: 0,
+                                max: 100,
+                                display: true,
+                                grid: { color: 'rgba(42, 42, 42, 0.5)' },
+                                ticks: { color: '#606060' }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            bindEvents() {
+                // Tab switching
+                document.querySelectorAll('.trade-tab').forEach(tab => {
+                    tab.addEventListener('click', () => {
+                        document.querySelectorAll('.trade-tab').forEach(t => t.classList.remove('active'));
+                        tab.classList.add('active');
+                        
+                        if (tab.dataset.tab === 'market') {
+                            document.querySelector('.tab-content-market').classList.remove('d-none');
+                            document.querySelector('.tab-content-limit').classList.add('d-none');
+                        } else {
+                            document.querySelector('.tab-content-market').classList.add('d-none');
+                            document.querySelector('.tab-content-limit').classList.remove('d-none');
+                        }
+                    });
+                });
+                
+                // Market orders
+                document.getElementById('buyBtn').addEventListener('click', () => this.placeMarketOrder('BUY'));
+                document.getElementById('sellBtn').addEventListener('click', () => this.placeMarketOrder('SELL'));
+                
+                // Limit orders
+                document.getElementById('limitBuyBtn').addEventListener('click', () => this.placeLimitOrder('BUY'));
+                document.getElementById('limitSellBtn').addEventListener('click', () => this.placeLimitOrder('SELL'));
+            }
+            
+            startPriceUpdates() {
+                this.updateInterval = setInterval(() => {
+                    this.updatePrice();
+                    this.checkStopLossTakeProfit();
+                    this.checkPendingOrders();
+                }, 2000);
+            }
+            
+            updatePrice() {
+                // Simulate gold price movement (higher volatility)
+                const change = (Math.random() - 0.5) * 0.006; // ±0.6%
+                this.currentPrice += this.currentPrice * change;
+                this.currentPrice = parseFloat(this.currentPrice.toFixed(2));
+                
+                const timestamp = new Date().toLocaleTimeString();
+                this.priceHistory.push(this.currentPrice);
+                if (this.priceHistory.length > 50) {
+                    this.priceHistory.shift();
+                }
+                
+                // Calculate RSI
+                const rsi = this.calculateRSI(this.priceHistory, 14);
+                this.rsiHistory.push(rsi);
+                if (this.rsiHistory.length > 50) {
+                    this.rsiHistory.shift();
+                }
+                
+                // Calculate MACD
+                const macd = this.calculateMACD(this.priceHistory);
+                
+                // Update displays
+                this.updatePriceDisplay();
+                this.updateIndicators(rsi, macd);
+                this.updateCharts(timestamp);
+                this.updatePositionsPnL();
+                this.saveToStorage();
+            }
+            
+            updatePriceDisplay() {
+                const priceElement = document.getElementById('livePrice');
+                const changeElement = document.getElementById('priceChange');
+                
+                priceElement.textContent = this.currentPrice.toFixed(2);
+                
+                const change = this.currentPrice - this.startPrice;
+                const changePercent = ((change / this.startPrice) * 100).toFixed(2);
+                const sign = change >= 0 ? '+' : '';
+                
+                changeElement.textContent = `${sign}${change.toFixed(2)} (${sign}${changePercent}%)`;
+                changeElement.className = 'price-change ' + (change >= 0 ? 'price-up' : 'price-down');
+            }
+            
+            calculateRSI(prices, period) {
+                if (prices.length < period + 1) return 50;
+                
+                let gains = 0;
+                let losses = 0;
+                
+                for (let i = prices.length - period; i < prices.length; i++) {
+                    const change = prices[i] - prices[i - 1];
+                    if (change > 0) gains += change;
+                    else losses -= change;
+                }
+                
+                const avgGain = gains / period;
+                const avgLoss = losses / period;
+                
+                if (avgLoss === 0) return 100;
+                
+                const rs = avgGain / avgLoss;
+                const rsi = 100 - (100 / (1 + rs));
+                
+                return parseFloat(rsi.toFixed(2));
+            }
+            
+            calculateMACD(prices) {
+                if (prices.length < 26) return { macd: 0, signal: 0, histogram: 0 };
+                
+                const fastEMA = this.calculateEMA(prices, 12);
+                const slowEMA = this.calculateEMA(prices, 26);
+                const macd = fastEMA - slowEMA;
+                const signal = macd * 0.9;
+                const histogram = macd - signal;
+                
+                return {
+                    macd: parseFloat(macd.toFixed(2)),
+                    signal: parseFloat(signal.toFixed(2)),
+                    histogram: parseFloat(histogram.toFixed(2))
+                };
+            }
+            
+            calculateEMA(prices, period) {
+                const k = 2 / (period + 1);
+                let ema = prices[0];
+                
+                for (let i = 1; i < prices.length; i++) {
+                    ema = prices[i] * k + ema * (1 - k);
+                }
+                
+                return ema;
+            }
+            
+            updateIndicators(rsi, macd) {
+                document.getElementById('rsiValue').textContent = rsi.toFixed(2);
+                document.getElementById('macdValue').textContent = macd.macd.toFixed(2);
+                
+                // Determine signal
+                let signal = 'NEUTRAL';
+                if (rsi < 30 && macd.histogram > 0) signal = 'BUY';
+                else if (rsi > 70 && macd.histogram < 0) signal = 'SELL';
+                
+                const signalElement = document.getElementById('signalValue');
+                signalElement.textContent = signal;
+                signalElement.style.color = signal === 'BUY' ? '#10b981' : signal === 'SELL' ? '#ef4444' : '#d4af37';
+                
+                // Trend
+                let trend = '—';
+                if (rsi > 50 && macd.histogram > 0) trend = '↑';
+                else if (rsi < 50 && macd.histogram < 0) trend = '↓';
+                
+                document.getElementById('trendValue').textContent = trend;
+            }
+            
+            updateCharts(timestamp) {
+                // Update price chart
+                this.priceChart.data.labels.push(timestamp);
+                this.priceChart.data.datasets[0].data.push(this.currentPrice);
+                
+                if (this.priceChart.data.labels.length > 30) {
+                    this.priceChart.data.labels.shift();
+                    this.priceChart.data.datasets[0].data.shift();
+                }
+                
+                this.priceChart.update('none');
+                
+                // Update RSI chart
+                this.rsiChart.data.labels.push(timestamp);
+                this.rsiChart.data.datasets[0].data.push(this.rsiHistory[this.rsiHistory.length - 1]);
+                
+                if (this.rsiChart.data.labels.length > 30) {
+                    this.rsiChart.data.labels.shift();
+                    this.rsiChart.data.datasets[0].data.shift();
+                }
+                
+                this.rsiChart.update('none');
+            }
+            
+            placeMarketOrder(type) {
+                const lotSize = parseFloat(document.getElementById('lotSize').value);
+                const stopLoss = parseFloat(document.getElementById('stopLoss').value) || null;
+                const takeProfit = parseFloat(document.getElementById('takeProfit').value) || null;
+                
+                if (lotSize <= 0) {
+                    alert('Please enter a valid lot size');
+                    return;
+                }
+                
+                const position = {
+                    id: Date.now(),
+                    type: type,
+                    entryPrice: this.currentPrice,
+                    lotSize: lotSize,
+                    stopLoss: stopLoss,
+                    takeProfit: takeProfit,
+                    openTime: new Date().toLocaleString(),
+                    pnl: 0
+                };
+                
+                this.positions.push(position);
+                this.updatePositionsDisplay();
+                this.updateStats();
+                this.saveToStorage();
+                
+                // Clear inputs
+                document.getElementById('lotSize').value = '1';
+                document.getElementById('stopLoss').value = '';
+                document.getElementById('takeProfit').value = '';
+            }
+            
+            placeLimitOrder(type) {
+                const entryPrice = parseFloat(document.getElementById('limitPrice').value);
+                const lotSize = parseFloat(document.getElementById('limitLotSize').value);
+                const stopLoss = parseFloat(document.getElementById('limitStopLoss').value) || null;
+                const takeProfit = parseFloat(document.getElementById('limitTakeProfit').value) || null;
+                
+                if (!entryPrice || lotSize <= 0) {
+                    alert('Please enter valid entry price and lot size');
+                    return;
+                }
+                
+                const order = {
+                    id: Date.now(),
+                    type: type,
+                    entryPrice: entryPrice,
+                    lotSize: lotSize,
+                    stopLoss: stopLoss,
+                    takeProfit: takeProfit,
+                    createTime: new Date().toLocaleString()
+                };
+                
+                this.pendingOrders.push(order);
+                this.updatePendingOrdersDisplay();
+                this.saveToStorage();
+                
+                // Clear inputs
+                document.getElementById('limitPrice').value = '';
+                document.getElementById('limitLotSize').value = '1';
+                document.getElementById('limitStopLoss').value = '';
+                document.getElementById('limitTakeProfit').value = '';
+            }
+            
+            closePosition(positionId) {
+                const position = this.positions.find(p => p.id === positionId);
+                if (!position) return;
+                
+                const exitPrice = this.currentPrice;
+                let priceDiff = 0;
+                
+                if (position.type === 'BUY') {
+                    priceDiff = exitPrice - position.entryPrice;
+                } else {
+                    priceDiff = position.entryPrice - exitPrice;
+                }
+                
+                const profitLoss = priceDiff * position.lotSize * 100; // 100 oz per lot
+                this.balance += profitLoss;
+                
+                // Add to history
+                this.history.unshift({
+                    type: position.type,
+                    entryPrice: position.entryPrice,
+                    exitPrice: exitPrice,
+                    lotSize: position.lotSize,
+                    openTime: position.openTime,
+                    closeTime: new Date().toLocaleString(),
+                    profitLoss: profitLoss
+                });
+                
+                // Remove position
+                this.positions = this.positions.filter(p => p.id !== positionId);
+                
+                this.updatePositionsDisplay();
+                this.updateHistoryDisplay();
+                this.updateStats();
+                this.saveToStorage();
+            }
+            
+            cancelPendingOrder(orderId) {
+                this.pendingOrders = this.pendingOrders.filter(o => o.id !== orderId);
+                this.updatePendingOrdersDisplay();
+                this.saveToStorage();
+            }
+            
+            checkStopLossTakeProfit() {
+                this.positions.forEach(position => {
+                    const currentPnL = this.calculatePositionPnL(position);
+                    
+                    // Check stop loss
+                    if (position.stopLoss) {
+                        if ((position.type === 'BUY' && this.currentPrice <= position.stopLoss) ||
+                            (position.type === 'SELL' && this.currentPrice >= position.stopLoss)) {
+                            this.closePosition(position.id);
+                            return;
+                        }
+                    }
+                    
+                    // Check take profit
+                    if (position.takeProfit) {
+                        if ((position.type === 'BUY' && this.currentPrice >= position.takeProfit) ||
+                            (position.type === 'SELL' && this.currentPrice <= position.takeProfit)) {
+                            this.closePosition(position.id);
+                            return;
+                        }
+                    }
+                });
+            }
+            
+            checkPendingOrders() {
+                this.pendingOrders.forEach(order => {
+                    if ((order.type === 'BUY' && this.currentPrice <= order.entryPrice) ||
+                        (order.type === 'SELL' && this.currentPrice >= order.entryPrice)) {
+                        
+                        // Execute order
+                        const position = {
+                            id: Date.now(),
+                            type: order.type,
+                            entryPrice: order.entryPrice,
+                            lotSize: order.lotSize,
+                            stopLoss: order.stopLoss,
+                            takeProfit: order.takeProfit,
+                            openTime: new Date().toLocaleString(),
+                            pnl: 0
+                        };
+                        
+                        this.positions.push(position);
+                        this.cancelPendingOrder(order.id);
+                        this.updatePositionsDisplay();
+                    }
+                });
+            }
+            
+            calculatePositionPnL(position) {
+                let priceDiff = 0;
+                
+                if (position.type === 'BUY') {
+                    priceDiff = this.currentPrice - position.entryPrice;
+                } else {
+                    priceDiff = position.entryPrice - this.currentPrice;
+                }
+                
+                return priceDiff * position.lotSize * 100;
+            }
+            
+            updatePositionsPnL() {
+                this.positions.forEach(position => {
+                    position.pnl = this.calculatePositionPnL(position);
+                });
+                this.updatePositionsDisplay();
+            }
+            
+            updatePositionsDisplay() {
+                const container = document.getElementById('positionsContainer');
+                
+                if (this.positions.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📊</div>
+                            <p>No open positions</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = this.positions.map(position => `
+                    <div class="position-item position-${position.type.toLowerCase()}">
+                        <div class="position-header">
+                            <span class="position-type ${position.type.toLowerCase()}">${position.type}</span>
+                            <button class="btn btn-close btn-sm" onclick="platform.closePosition(${position.id})">Close</button>
+                        </div>
+                        <div class="position-details">
+                            <div>Entry: $${position.entryPrice.toFixed(2)}</div>
+                            <div>Lots: ${position.lotSize}</div>
+                            <div>Current: $${this.currentPrice.toFixed(2)}</div>
+                            <div>Size: ${(position.lotSize * 100).toFixed(0)} oz</div>
+                        </div>
+                        ${position.stopLoss ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">SL: $${position.stopLoss.toFixed(2)}</div>` : ''}
+                        ${position.takeProfit ? `<div style="font-size: 0.75rem; color: var(--text-muted);">TP: $${position.takeProfit.toFixed(2)}</div>` : ''}
+                        <div class="position-pnl ${position.pnl >= 0 ? 'positive' : 'negative'}">
+                            ${position.pnl >= 0 ? '+' : ''}$${position.pnl.toFixed(2)}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            updatePendingOrdersDisplay() {
+                const container = document.getElementById('pendingOrdersContainer');
+                
+                if (this.pendingOrders.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">⏳</div>
+                            <p>No pending orders</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = this.pendingOrders.map(order => `
+                    <div class="position-item">
+                        <div class="position-header">
+                            <span class="position-type ${order.type.toLowerCase()}">${order.type} LIMIT</span>
+                            <button class="btn btn-close btn-sm" onclick="platform.cancelPendingOrder(${order.id})">Cancel</button>
+                        </div>
+                        <div class="position-details">
+                            <div>Entry: $${order.entryPrice.toFixed(2)}</div>
+                            <div>Lots: ${order.lotSize}</div>
+                            <div>Current: $${this.currentPrice.toFixed(2)}</div>
+                            <div>Size: ${(order.lotSize * 100).toFixed(0)} oz</div>
+                        </div>
+                        ${order.stopLoss ? `<div style="font-size: 0.75rem; color: var(--text-muted); margin-top: 0.5rem;">SL: $${order.stopLoss.toFixed(2)}</div>` : ''}
+                        ${order.takeProfit ? `<div style="font-size: 0.75rem; color: var(--text-muted);">TP: $${order.takeProfit.toFixed(2)}</div>` : ''}
+                    </div>
+                `).join('');
+            }
+            
+            updateHistoryDisplay() {
+                const container = document.getElementById('historyContainer');
+                
+                if (this.history.length === 0) {
+                    container.innerHTML = `
+                        <div class="empty-state">
+                            <div class="empty-state-icon">📜</div>
+                            <p>No trade history</p>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                container.innerHTML = this.history.map(trade => `
+                    <div class="history-item ${trade.profitLoss >= 0 ? 'profit' : 'loss'}">
+                        <div style="font-weight: 600; margin-bottom: 0.5rem;">
+                            ${trade.type} ${trade.lotSize} lots
+                        </div>
+                        <div style="color: var(--text-secondary); font-size: 0.8rem;">
+                            Entry: $${trade.entryPrice.toFixed(2)} → Exit: $${trade.exitPrice.toFixed(2)}<br>
+                            Close: ${trade.closeTime}
+                        </div>
+                        <div style="font-weight: 700; margin-top: 0.5rem; color: ${trade.profitLoss >= 0 ? 'var(--green)' : 'var(--red)'};">
+                            ${trade.profitLoss >= 0 ? '+' : ''}$${trade.profitLoss.toFixed(2)}
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            updateStats() {
+                const totalPnL = this.history.reduce((sum, trade) => sum + trade.profitLoss, 0);
+                const winningTrades = this.history.filter(t => t.profitLoss > 0).length;
+                const winRate = this.history.length > 0 ? ((winningTrades / this.history.length) * 100).toFixed(1) : 0;
+                
+                document.getElementById('accountBalance').textContent = `$${this.balance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+                
+                const totalPnLElement = document.getElementById('totalPnl');
+                totalPnLElement.textContent = `${totalPnL >= 0 ? '+' : ''}$${totalPnL.toFixed(2)}`;
+                totalPnLElement.className = 'stat-value ' + (totalPnL >= 0 ? 'positive' : 'negative');
+                
+                const winRateElement = document.getElementById('winRate');
+                winRateElement.textContent = `${winRate}%`;
+                winRateElement.className = 'stat-value ' + (parseFloat(winRate) >= 50 ? 'positive' : parseFloat(winRate) > 0 ? 'negative' : '');
+                
+                document.getElementById('totalTrades').textContent = this.history.length;
+                document.getElementById('openTrades').textContent = this.positions.length;
+            }
+            
+            updateDisplay() {
+                this.updatePositionsDisplay();
+                this.updatePendingOrdersDisplay();
+                this.updateHistoryDisplay();
+                this.updateStats();
+            }
+            
+            saveToStorage() {
+                const data = {
+                    balance: this.balance,
+                    positions: this.positions,
+                    pendingOrders: this.pendingOrders,
+                    history: this.history,
+                    currentPrice: this.currentPrice,
+                    startPrice: this.startPrice,
+                    priceHistory: this.priceHistory,
+                    rsiHistory: this.rsiHistory
+                };
+                
+                localStorage.setItem('goldTradingData', JSON.stringify(data));
+            }
+            
+            loadFromStorage() {
+                const saved = localStorage.getItem('goldTradingData');
+                if (saved) {
+                    const data = JSON.parse(saved);
+                    this.balance = data.balance || 100000;
+                    this.positions = data.positions || [];
+                    this.pendingOrders = data.pendingOrders || [];
+                    this.history = data.history || [];
+                    this.currentPrice = data.currentPrice || 2650.00;
+                    this.startPrice = data.startPrice || 2650.00;
+                    this.priceHistory = data.priceHistory || [];
+                    this.rsiHistory = data.rsiHistory || [];
+                }
+            }
+        }
+        
+        // Initialize platform
+        let platform;
+        document.addEventListener('DOMContentLoaded', () => {
+            platform = new GoldTradingPlatform();
+        });
+    </script>
+
+</body>
+</html>
